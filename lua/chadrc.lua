@@ -9,8 +9,9 @@ M.base46 = {
 	transparency = true,
 	theme = "chadwal",
 
-	hl_override = require("pywal").hl_override,
-	hl_add = require("pywal").hl_add,
+	-- pywal colors, from ~/.cache/wal/custom-nvchad.sh (see lua/wal.lua)
+	hl_override = require("wal").hl().hl_override,
+	hl_add = require("wal").hl().hl_add,
 }
 
 _G.sep_ul = ""

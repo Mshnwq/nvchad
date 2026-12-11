@@ -169,15 +169,8 @@ end, { desc = "Stupid GX" })
 -- switch to last active tab (built-in since nvim 0.10, no per-TabLeave remap)
 vim.keymap.set("n", "<leader>tl", "g<Tab>", { desc = "Last active tab" })
 
-autocmd("VimEnter", {
-	callback = function()
-		local reload_flag = vim.fn.expand("~/.cache/wal/nvim_reload")
-		if vim.uv.fs_stat(reload_flag) then
-			vim.cmd("!sh ~/.local/bin/executer/wal.sh --theme nvchad")
-			vim.fn.delete(reload_flag)
-		end
-	end,
-})
+-- follow pywal: reload the theme whenever wal regenerates it
+require("wal").watch()
 
 -- -----------------------------------------------------------------------------
 -- Markdown

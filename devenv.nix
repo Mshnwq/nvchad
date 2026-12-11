@@ -42,6 +42,7 @@ in
       root="$DEVENV_ROOT/.nvim"
       mkdir -p "$root/config" "$root/data" "$root/state" "$root/cache"
       ln -sfn "$DEVENV_ROOT" "$root/config/nvim"
+      export PYWAL_CACHE_DIR="''${PYWAL_CACHE_DIR:-''${XDG_CACHE_HOME:-$HOME/.cache}/wal}" # lua/wal.lua
       if [ -z "''${GIT_CONFIG_GLOBAL:-}" ] && [ -f "$orig_config/git/config" ]; then
         export GIT_CONFIG_GLOBAL="$orig_config/git/config"
       fi

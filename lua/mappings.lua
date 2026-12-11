@@ -254,7 +254,9 @@ map("n", "<leader>tdg", "<Cmd>TodoQuickFix<CR>", { desc = "Global TODO" })
 -- end, { desc = "Toggle transparency" })
 nomap("n", "<leader>ch")
 nomap("n", "<leader>th")
-map("n", "<leader>tw", "<Cmd>!sh wal.sh --theme nvchad<CR>", {
+map("n", "<leader>tw", function()
+	require("wal").reload()
+end, {
 	silent = true,
 	desc = "Refresh Wal",
 })
