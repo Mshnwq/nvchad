@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   # Official prebuilt Neovim release: downloaded + unpacked, never compiled.
@@ -53,6 +53,25 @@ in
       unset NVIM_APPNAME
       exec ${neovim}/bin/nvim "$@"
     '';
+  };
+
+  # Format on commit, the same way conform.nvim formats in the editor
+  # (lua/configs/conform.lua). Installed into .git/hooks by `devenv shell`;
+  # `devenv test` runs them over the whole repo.
+  git-hooks.hooks = {
+    stylua.enable = true; # reads stylua.toml
+    nixfmt = {
+      enable = true;
+      settings.width = 80; # conform: nixfmt --width 80
+    };
+    rumdl = {
+      enable = true;
+      entry = lib.mkForce "${pkgs.rumdl}/bin/rumdl fmt"; # the hook only lints
+    };
+    prettier = {
+      enable = true; # conform: prettierd; yaml only (lazy-lock.json is lazy's)
+      files = "\\.ya?ml$";
+    };
   };
 
   enterShell = ''
