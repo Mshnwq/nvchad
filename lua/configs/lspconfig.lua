@@ -165,34 +165,68 @@ vim.api.nvim_create_autocmd("LspAttach", {
 })
 vim.lsp.enable("markdown_oxide")
 
--- NOTE: for this to work
--- must patch neovim/runtime/lua/vim/lsp/codelens.lua
--- with M._Provider = Provider to publicize it.
--- Guarded: an unpatched (e.g. nightly) runtime just keeps the stock renderer.
-local Provider = vim.lsp.codelens._Provider
-if Provider then
-	Provider.on_win = function(self, toprow, botrow)
+-- Code lens at end of line (0.13 draws a virtual line above, with no option
+-- to change that). The Provider class is reachable via the capability
+-- registry since 0.13, so no runtime patch is needed; `_Provider` is the
+-- fallback for older runtimes patched to export it. Both are private APIs:
+-- this mirrors 0.13's Provider:on_win and only swaps the rendering.
+require("vim.lsp.codelens") -- registers the class
+local Provider = vim.tbl_get(vim.lsp, "_capability", "all", "codelens")
+	or vim.lsp.codelens._Provider
+if Provider and Provider.name == "codelens" then
+	local api = vim.api
+	local buf_versions = require("vim.lsp.util").buf_versions
+	function Provider:on_win(toprow, botrow)
 		local bufnr = self.bufnr
 		for row = toprow, botrow do
-			if self.row_version[row] ~= self.version then
-				for client_id, state in pairs(self.client_state) do
-					vim.api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
-					local titles = {}
-					for _, lens in ipairs(state.row_lenses[row] or {}) do
-						if lens.command then
-							titles[#titles + 1] = lens.command.title
-						else
-							self:resolve(vim.lsp.get_client_by_id(client_id), lens)
+			for client_id, state in pairs(self.client_state) do
+				if state.version == buf_versions[bufnr] then
+					local row_lenses = state.row_lenses[row]
+					if not row_lenses then
+						api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
+					elseif row_lenses.version ~= state.version then
+						row_lenses.version = state.version
+						table.sort(row_lenses.lenses, function(x, y)
+							return x.range.start.character < y.range.start.character
+						end)
+						local client = vim.lsp.get_client_by_id(client_id)
+						local titles, unresolved = {}, false
+						for _, lens in ipairs(row_lenses.lenses) do
+							if lens.command then
+								titles[#titles + 1] = lens.command.title
+							else
+								unresolved = true
+								if client then
+									self:resolve(client, lens) -- redraws the row when done
+								end
+							end
+						end
+						-- keep the previous text while lenses resolve (no flicker)
+						local had_extmark = #api.nvim_buf_get_extmarks(
+							bufnr,
+							state.namespace,
+							{ row, 0 },
+							{ row, -1 },
+							{}
+						) > 0
+						if not unresolved or not had_extmark then
+							api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
+							if #titles > 0 then
+								api.nvim_buf_set_extmark(bufnr, state.namespace, row, 0, {
+									virt_text = { { "  " .. table.concat(titles, " | "), "LspCodeLens" } },
+									virt_text_pos = "eol",
+									hl_mode = "combine",
+								})
+							end
 						end
 					end
-					if #titles > 0 then
-						vim.api.nvim_buf_set_extmark(bufnr, state.namespace, row, 0, {
-							virt_text = { { "  " .. table.concat(titles, " | "), "LspCodeLens" } },
-							virt_text_pos = "eol",
-						})
-					end
 				end
-				self.row_version[row] = self.version
+			end
+		end
+		-- clear extmarks beyond the bottom of the buffer
+		if botrow == api.nvim_buf_line_count(bufnr) - 1 then
+			for _, state in pairs(self.client_state) do
+				api.nvim_buf_clear_namespace(bufnr, state.namespace, botrow + 1, -1)
 			end
 		end
 	end

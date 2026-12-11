@@ -3,7 +3,7 @@ return {
 	"stevearc/conform.nvim",
 	event = "BufWritePre",
 	opts = {
-		log_level = vim.log.levels.TRACE,
+		log_level = vim.log.levels.WARN, -- TRACE logs every format (MBs of conform.log)
 		-- format_on_save = {
 		--   lsp_fallback = true,
 		--   async = false,
