@@ -28,6 +28,9 @@ local M = {
 	-- * no obsidian-ls (markdown_oxide serves the vault): runtime patch
 	-- * {{outlinks}} in the footer: runtime patch + M.outlinks below
 	-- * templates out of searches: upstream default (search include_templates)
+	-- Also: embed previews (![[...]] rendered as virtual lines, new in v3.16.10)
+	-- attach to every note with no option to turn them off; they are off by
+	-- default here and toggled with <leader>oe (vim.g.obsidian_embeds).
 	-- Patches are applied in memory (lua/patch.lua): the checkout stays clean
 	-- and a patch that stops matching after an update is reported.
 	init = function()
@@ -37,6 +40,10 @@ local M = {
 			{
 				'require%("obsidian%.lsp"%)%.start%(ev%.buf%)',
 				"-- obsidian-ls disabled",
+			},
+			{
+				'require%("obsidian%.embed"%)%.attach%(ev%.buf%)',
+				'if vim.g.obsidian_embeds then require("obsidian.embed").attach(ev.buf) end',
 			},
 		})
 		patch.module("obsidian.nvim", "obsidian.footer", {
@@ -72,6 +79,14 @@ local M = {
 		-- workflow
 		{ "<leader>od", ":Obsidian dailies<cr>" }, -- list out
 		{ "<leader>oy", ":Obsidian today " }, -- args: offset, default is 0
+		-- ui
+		{
+			"<leader>oe",
+			function()
+				require("configs.obsidian").toggle_embeds()
+			end,
+			desc = "Toggle embed previews",
+		},
 	},
 	opts = {
 		legacy_commands = false,
@@ -436,6 +451,32 @@ local M = {
 		},
 	},
 }
+--- Show/hide ![[embed]] previews in all open vault notes (off by default).
+function M.toggle_embeds()
+	vim.g.obsidian_embeds = not vim.g.obsidian_embeds
+	local embed = require("obsidian.embed")
+	if not vim.g.obsidian_embeds then
+		embed.detach_all()
+	else
+		local api = require("obsidian.api")
+		for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+			local name = vim.api.nvim_buf_get_name(buf)
+			if
+				vim.api.nvim_buf_is_loaded(buf)
+				and vim.bo[buf].filetype == "markdown"
+				and name ~= ""
+				and api.find_workspace(name)
+			then
+				embed.attach(buf)
+			end
+		end
+	end
+	vim.notify(
+		"Embed previews " .. (vim.g.obsidian_embeds and "on" or "off"),
+		vim.log.levels.INFO
+	)
+end
+
 --- Unique outgoing [[wikilinks]] in a buffer, embeds (![[...]]) excluded.
 ---@param buf integer
 ---@return integer

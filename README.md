@@ -84,6 +84,7 @@ require("patch").module("obsidian.nvim", "obsidian.footer", {
 ```
 
 Current patches: render-markdown quote callouts (`configs/markdown.lua`) and
-obsidian.nvim's LSP start and footer outlinks (`configs/obsidian.lua`).
+obsidian.nvim's LSP start, footer outlinks and embed previews (off by
+default, `<leader>oe` toggles them; `configs/obsidian.lua`).
 
 See [MIGRATION.md](MIGRATION.md) for the 0.12 → 0.13 migration.
