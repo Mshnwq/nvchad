@@ -1,7 +1,10 @@
 require("nvchad.mappings")
 
 local map = vim.keymap.set
-local nomap = vim.keymap.del
+-- tolerate NvChad dropping/renaming a default mapping on update
+local function nomap(mode, lhs)
+	pcall(vim.keymap.del, mode, lhs)
+end
 
 map("n", ";", ":", { desc = "CMD enter command mode" })
 
@@ -59,22 +62,15 @@ map("n", "<leader>mf", function()
 	require("conform").format({ formatters = { "injected" }, timeout_ms = 1500 })
 end, { desc = "Injected Formater" })
 
-map(
-	"n",
-	"<leader>do",
-	"<Cmd> lua vim.diagnostic.open_float() <CR>",
-	{ desc = "Show diagnostic" }
-)
+map("n", "<leader>do", vim.diagnostic.open_float, { desc = "Show diagnostic" })
 map("n", "<leader>dc", function()
 	local line = vim.api.nvim_win_get_cursor(0)[1] - 1 -- get current line (0-indexed)
 	local diagnostics = vim.diagnostic.get(0, { lnum = line })
 	if #diagnostics > 0 then
-		local msgs = {}
-		for _, d in ipairs(diagnostics) do
-			table.insert(msgs, d.message)
-		end
-		local text = table.concat(msgs, "\n")
-		vim.fn.setreg("+", text) -- copy to system clipboard
+		local msgs = vim.tbl_map(function(d)
+			return d.message
+		end, diagnostics)
+		vim.fn.setreg("+", table.concat(msgs, "\n")) -- copy to system clipboard
 		vim.notify("Copied diagnostic to clipboard", vim.log.levels.INFO)
 	else
 		vim.notify("No diagnostics on this line", vim.log.levels.WARN)
@@ -123,87 +119,17 @@ map(
 )
 map("n", "<leader><A-w>", "<C-w>q", { desc = "Close Window" })
 
--- Navigate windows
-vim.keymap.set({ "n", "t" }, "<A-Left>", function()
-	if vim.fn.mode() == "t" then
+-- Navigate windows (also escapes terminal mode first)
+for key, dir in pairs({ Left = "h", Right = "l", Down = "j", Up = "k" }) do
+	map({ "n", "t" }, "<A-" .. key .. ">", function()
+		local keys = (vim.fn.mode() == "t" and "<C-\\><C-n>" or "") .. "<C-w>" .. dir
 		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes(
-				"<C-\\><C-n><C-w>h",
-				true,
-				false,
-				true
-			),
+			vim.api.nvim_replace_termcodes(keys, true, false, true),
 			"n",
 			true
 		)
-	else
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes("<C-w>h", true, false, true),
-			"n",
-			true
-		)
-	end
-end, { desc = "Switch window left" })
-vim.keymap.set({ "n", "t" }, "<A-Right>", function()
-	if vim.fn.mode() == "t" then
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes(
-				"<C-\\><C-n><C-w>l",
-				true,
-				false,
-				true
-			),
-			"n",
-			true
-		)
-	else
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes("<C-w>l", true, false, true),
-			"n",
-			true
-		)
-	end
-end, { desc = "Switch window right" })
-vim.keymap.set({ "n", "t" }, "<A-Down>", function()
-	if vim.fn.mode() == "t" then
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes(
-				"<C-\\><C-n><C-w>j",
-				true,
-				false,
-				true
-			),
-			"n",
-			true
-		)
-	else
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes("<C-w>j", true, false, true),
-			"n",
-			true
-		)
-	end
-end, { desc = "Switch window down" })
-vim.keymap.set({ "n", "t" }, "<A-Up>", function()
-	if vim.fn.mode() == "t" then
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes(
-				"<C-\\><C-n><C-w>k",
-				true,
-				false,
-				true
-			),
-			"n",
-			true
-		)
-	else
-		vim.api.nvim_feedkeys(
-			vim.api.nvim_replace_termcodes("<C-w>k", true, false, true),
-			"n",
-			true
-		)
-	end
-end, { desc = "Switch window up" })
+	end, { desc = "Switch window " .. key:lower() })
+end
 
 -- NvimTree
 nomap("n", "<C-n>")
@@ -292,14 +218,12 @@ end, { desc = "floating hterm" })
 
 -- NeoGit
 map("n", "<leader>gn", "<Cmd>Neogit<CR>", { desc = "Open NeoGit" })
--- Worktree
-require("telescope").load_extension("worktrees")
-map(
-	"n",
-	"<leader>gws",
-	"<Cmd>lua require('telescope').extensions.worktrees.list_worktrees(opts)<CR>",
-	{ desc = "Manage Worktree" }
-)
+-- Worktree (telescope extension loaded on first use, not at startup)
+map("n", "<leader>gws", function()
+	local telescope = require("telescope")
+	telescope.load_extension("worktrees")
+	telescope.extensions.worktrees.list_worktrees()
+end, { desc = "Manage Worktree" })
 map(
 	"n",
 	"<leader>gwb",
@@ -379,104 +303,22 @@ rmap("n", "<leader>r(", ":norm 2F[r(lr(f]r)lr)")
 --                           Folding section
 -------------------------------------------------------------------------------
 
--- Checks each line to see if it matches a markdown heading (#, ##, etc.):
--- It’s called implicitly by Neovim’s folding engine by vim.opt_local.foldexpr
-function _G.markdown_foldexpr()
-	local lnum = vim.v.lnum
-	local line = vim.fn.getline(lnum)
-	local heading = line:match("^(#+)%s")
-	if heading then
-		local level = #heading
-		if level == 1 then
-			-- Special handling for H1
-			if lnum == 1 then
-				return ">1"
-			else
-				local frontmatter_end = vim.b.frontmatter_end
-				if frontmatter_end and (lnum == frontmatter_end + 1) then
-					return ">1"
-				end
-				return ">1" -- add this fallback
-			end
-		elseif level >= 2 and level <= 6 then
-			-- Regular handling for H2-H6
-			return ">" .. level
-		end
-	end
-	return "="
-end
-
-local function set_markdown_folding()
-	vim.opt_local.foldmethod = "expr"
-	vim.opt_local.foldexpr = "v:lua.markdown_foldexpr()"
-	vim.opt_local.foldlevel = 99
-
-	-- Detect frontmatter closing line
-	local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-	local found_first = false
-	local frontmatter_end = nil
-	for i, line in ipairs(lines) do
-		if line == "---" then
-			if not found_first then
-				found_first = true
-			else
-				frontmatter_end = i
-				break
-			end
-		end
-	end
-	vim.b.frontmatter_end = frontmatter_end
-end
-
--- Use autocommand to apply only to markdown files
-vim.api.nvim_create_autocmd("FileType", {
-	pattern = "markdown",
-	callback = set_markdown_folding,
-})
+-- markdown_foldexpr + FileType setup live in autocmds.lua
 
 -- Function to fold all headings of a specific level
 local function fold_headings_of_level(level)
-	-- Move to the top of the file without adding to jumplist
-	vim.cmd("keepjumps normal! gg")
-	-- Get the total number of lines
-	local total_lines = vim.fn.line("$")
-	for line = 1, total_lines do
-		-- Get the content of the current line
-		local line_content = vim.fn.getline(line)
-		if vim.bo.filetype == "typst" then
-			if line_content:match("^" .. string.rep("=", level) .. "%s") then
-				-- Move the cursor to the current line without adding to jumplist
-				vim.cmd(string.format("keepjumps call cursor(%d, 1)", line))
-				-- Check if the current line has a fold level > 0
-				local current_foldlevel = vim.fn.foldlevel(line)
-				if current_foldlevel > 0 then
-					-- Fold the heading if it matches the level
-					if vim.fn.foldclosed(line) == -1 then
-						vim.cmd("normal! za")
-					end
-					-- else
-					--   vim.notify("No fold at line " .. line, vim.log.levels.WARN)
-				end
-			end
-		else
-			-- "^" -> Ensures the match is at the start of the line
-			-- string.rep("#", level) -> Creates a string with 'level' number of "#" characters
-			-- "%s" -> Matches any whitespace character after the "#" characters
-			-- So this will match `## `, `### `, `#### ` for example, which are markdown headings
-			if line_content:match("^" .. string.rep("#", level) .. "%s") then
-				-- Move the cursor to the current line without adding to jumplist
-				vim.cmd(string.format("keepjumps call cursor(%d, 1)", line))
-				-- Check if the current line has a fold level > 0
-				local current_foldlevel = vim.fn.foldlevel(line)
-				if current_foldlevel > 0 then
-					-- Fold the heading if it matches the level
-					if vim.fn.foldclosed(line) == -1 then
-						vim.cmd("normal! za")
-					end
-					-- else
-					--   vim.notify("No fold at line " .. line, vim.log.levels.WARN)
-				end
-			end
+	-- typst headings are "= ", markdown headings are "# "
+	local marker = vim.bo.filetype == "typst" and "=" or "#"
+	local pattern = "^" .. string.rep(marker, level) .. "%s"
+	for lnum = 1, vim.fn.line("$") do
+		if
+			vim.fn.getline(lnum):match(pattern)
+			and vim.fn.foldlevel(lnum) > 0
+			and vim.fn.foldclosed(lnum) == -1
+		then
+			-- move without touching the jumplist, then close this fold
+			vim.cmd(("keepjumps call cursor(%d, 1)"):format(lnum))
+			vim.cmd("normal! za")
 		end
 	end
 end
@@ -497,7 +339,7 @@ for level = 1, 4 do
 	for l = 6, level, -1 do
 		table.insert(levels, l)
 	end
-	vim.keymap.set("n", "z" .. level, function()
+	map("n", "z" .. level, function()
 		vim.cmd("silent update")
 		vim.cmd("normal! zX")
 		vim.cmd("normal! zR")
@@ -568,11 +410,10 @@ for level, emoji in pairs(priorities) do
 			return
 		end
 		-- Remove any existing priority emoji before setting new one
-		local cleaned = line:gsub("%s*🔺$", "")
-			:gsub("%s*⏫$", "")
-			:gsub("%s*🔼$", "")
-			:gsub("%s*🔽$", "")
-			:gsub("%s*⏬$", "")
+		local cleaned = line
+		for _, e in pairs(priorities) do
+			cleaned = cleaned:gsub("%s*" .. e .. "$", "")
+		end
 		local final_line = cleaned .. " " .. emoji
 		vim.api.nvim_set_current_line(final_line)
 		local row = vim.api.nvim_win_get_cursor(0)[1]
@@ -580,7 +421,7 @@ for level, emoji in pairs(priorities) do
 	end, { desc = "Set task priority " .. level .. " (" .. emoji .. ")" })
 end
 
-vim.keymap.set("n", "<leader>cx", function()
+map("n", "<leader>cx", function()
 	local tasks_heading = "### Completed"
 	vim.cmd("mkview")
 	local api = vim.api

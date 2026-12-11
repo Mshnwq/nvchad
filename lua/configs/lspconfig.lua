@@ -8,60 +8,38 @@ local custom_on_attach = function(_, bufnr)
 	local function opts(desc)
 		return { buffer = bufnr, desc = "LSP " .. desc }
 	end
+	-- drop nvim's gr* defaults in favour of the g* set below
+	for _, lhs in ipairs({ "gri", "grt", "grr", "grn", "gra" }) do
+		pcall(nomap, "n", lhs)
+	end
 	map("n", "gD", vim.lsp.buf.declaration, opts("Go to declaration"))
 	map("n", "gd", vim.lsp.buf.definition, opts("Go to definition"))
-	pcall(nomap, "n", "gri")
 	map("n", "gi", vim.lsp.buf.implementation, opts("Go to implementation"))
-	pcall(nomap, "n", "grt")
 	map("n", "gt", vim.lsp.buf.type_definition, opts("Go to type definition"))
-	pcall(nomap, "n", "grr")
 	map("n", "gr", vim.lsp.buf.references, opts("Show references"))
-	pcall(nomap, "n", "grn")
 	map("n", "gn", vim.lsp.buf.rename, opts("Rename"))
 	map("n", "gh", vim.lsp.buf.hover, opts("Show hover"))
-	pcall(nomap, "n", "gra")
 	map("n", "<leader>da", function()
 		require("tiny-code-action").code_action()
 	end, opts("Code action"))
 
-	-- Override handler with custom options
-	local sig_win_id = nil
-	vim.lsp.config("*", {
-		handlers = {
-			["textDocument/signatureHelp"] = function(err, result, ctx, config)
-				vim.lsp.handlers["textDocument/signatureHelp"](
-					err,
-					result,
-					ctx,
-					vim.tbl_extend("force", config or {}, {
-						border = "single",
-						max_height = 7,
-						focusable = false,
-						silent = true,
-					})
-				)
-			end,
-		},
-	})
-	-- Toggle function
-	local function toggle_signature()
-		if sig_win_id and vim.api.nvim_win_is_valid(sig_win_id) then
-			vim.api.nvim_win_close(sig_win_id, true)
-			sig_win_id = nil
-		else
-			vim.lsp.buf.signature_help()
-			-- Capture the floating window ID
-			local wins = vim.api.nvim_tabpage_list_wins(0)
-			for _, w in ipairs(wins) do
-				local config = vim.api.nvim_win_get_config(w)
-				if config.relative ~= "" then
-					sig_win_id = w
-					break
-				end
-			end
+	-- Toggle signature help. Options go straight to signature_help(): since
+	-- 0.11 it no longer routes through vim.lsp.handlers, so the old
+	-- per-attach vim.lsp.config("*", { handlers = ... }) override was a no-op.
+	map({ "n", "i" }, "<C-k>", function()
+		-- vim.lsp.util tracks the buffer's open LSP float in this variable
+		local win = vim.b.lsp_floating_preview
+		if win and vim.api.nvim_win_is_valid(win) then
+			vim.api.nvim_win_close(win, true)
+			return
 		end
-	end
-	vim.keymap.set({ "n", "i" }, "<C-k>", toggle_signature, { desc = "Toggle signature help" })
+		vim.lsp.buf.signature_help({
+			border = "single",
+			max_height = 7,
+			focusable = false,
+			silent = true,
+		})
+	end, opts("Toggle signature help"))
 end
 
 -- override for all
@@ -174,13 +152,14 @@ vim.lsp.config("markdown_oxide", {
 		end
 	end,
 })
-vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave", "CursorHold", "BufEnter" }, {
+-- enable codelens once per buffer when markdown_oxide attaches
+-- (was re-enabled on every TextChanged/InsertLeave/CursorHold/BufEnter)
+vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("markdown_oxide_codelens", { clear = true }),
 	callback = function(args)
-		for _, c in ipairs(vim.lsp.get_clients({ bufnr = args.buf })) do
-			if c.name == "markdown_oxide" then
-				vim.lsp.codelens.enable(true, { bufnr = args.buf })
-				break
-			end
+		local client = vim.lsp.get_client_by_id(args.data.client_id)
+		if client and client.name == "markdown_oxide" then
+			vim.lsp.codelens.enable(true, { bufnr = args.buf })
 		end
 	end,
 })
@@ -188,33 +167,34 @@ vim.lsp.enable("markdown_oxide")
 
 -- NOTE: for this to work
 -- must patch neovim/runtime/lua/vim/lsp/codelens.lua
--- with M._Provider = Provider to publicize it
+-- with M._Provider = Provider to publicize it.
+-- Guarded: an unpatched (e.g. nightly) runtime just keeps the stock renderer.
 local Provider = vim.lsp.codelens._Provider
-Provider.on_win = function(self, toprow, botrow)
-	local bufnr = self.bufnr
-	for row = toprow, botrow do
-		if self.row_version[row] == self.version then
-			goto continue -- skip if already up to date
-		end
-		for client_id, state in pairs(self.client_state) do
-			vim.api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
-			local titles = {}
-			for _, lens in ipairs(state.row_lenses[row] or {}) do
-				if lens.command then
-					titles[#titles + 1] = lens.command.title
-				else
-					self:resolve(vim.lsp.get_client_by_id(client_id), lens)
+if Provider then
+	Provider.on_win = function(self, toprow, botrow)
+		local bufnr = self.bufnr
+		for row = toprow, botrow do
+			if self.row_version[row] ~= self.version then
+				for client_id, state in pairs(self.client_state) do
+					vim.api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
+					local titles = {}
+					for _, lens in ipairs(state.row_lenses[row] or {}) do
+						if lens.command then
+							titles[#titles + 1] = lens.command.title
+						else
+							self:resolve(vim.lsp.get_client_by_id(client_id), lens)
+						end
+					end
+					if #titles > 0 then
+						vim.api.nvim_buf_set_extmark(bufnr, state.namespace, row, 0, {
+							virt_text = { { "  " .. table.concat(titles, " | "), "LspCodeLens" } },
+							virt_text_pos = "eol",
+						})
+					end
 				end
+				self.row_version[row] = self.version
 			end
-			if #titles > 0 then
-				vim.api.nvim_buf_set_extmark(bufnr, state.namespace, row, 0, {
-					virt_text = { { "  " .. table.concat(titles, " | "), "LspCodeLens" } },
-					virt_text_pos = "eol",
-				})
-			end
-			self.row_version[row] = self.version
 		end
-		::continue::
 	end
 end
 

@@ -1,38 +1,43 @@
-local map = vim.keymap.set
 local M = {
-	build = function()
-		local file = vim.fn.stdpath("data")
-			.. "/lazy/render-markdown.nvim/lua/render-markdown/render/markdown/quote.lua"
-		local content = table.concat(vim.fn.readfile(file), "\n")
-		content = content:gsub(
-			"virt_text = { { title or config.rendered, config.highlight } }",
-			"virt_text = { { title or config%.rendered %.%. %"
-				.. "' '"
-				.. ', "RenderMarkdownQuoteTitle" } }'
-		)
-		content = content:gsub(
-			"return icon .. ' ' .. title",
-			"return icon %.%. ' ' %.%. title %.%. ' '"
-		)
-		content = content:gsub(
-			"virt_text = { { self.data.icon, self.data.highlight } }",
-			'virt_text = { { self%.data%.icon, "RenderMarkdownQuoteIcon" } }'
-		)
-		vim.fn.writefile(vim.split(content, "\n"), file)
+	-- quote callout patch, applied in memory (lua/patch.lua) so the plugin
+	-- checkout stays clean and lazy.nvim can keep updating it
+	init = function()
+		require("patch").module("render-markdown.nvim", "render-markdown.render.markdown.quote", {
+			{
+				"virt_text = { { title or config.rendered, config.highlight } }",
+				"virt_text = { { title or config%.rendered %.%. %' '"
+					.. ', "RenderMarkdownQuoteTitle" } }',
+			},
+			{ "return icon .. ' ' .. title", "return icon %.%. ' ' %.%. title %.%. ' '" },
+			{
+				"virt_text = { { self.data.icon, self.data.highlight } }",
+				'virt_text = { { self%.data%.icon, "RenderMarkdownQuoteIcon" } }',
+			},
+		})
 	end,
+	-- lazy.nvim key specs: the plugin loads on first press
 	keys = {
-		map("n", "<leader>mt", function()
-			require("lazy").load({ plugins = { "render-markdown.nvim" } })
-			require("render-markdown").buf_toggle()
-		end, { desc = "Toggle Buffer Render Markdown" }),
-		map("n", "<leader>mT", function()
-			require("lazy").load({ plugins = { "render-markdown.nvim" } })
-			require("render-markdown").toggle()
-		end, { desc = "Toggle Render Markdown" }),
-		map("n", "<leader>mv", function()
-			require("lazy").load({ plugins = { "render-markdown.nvim" } })
-			require("render-markdown").preview()
-		end, { desc = "Preview Render Markdown" }),
+		{
+			"<leader>mt",
+			function()
+				require("render-markdown").buf_toggle()
+			end,
+			desc = "Toggle Buffer Render Markdown",
+		},
+		{
+			"<leader>mT",
+			function()
+				require("render-markdown").toggle()
+			end,
+			desc = "Toggle Render Markdown",
+		},
+		{
+			"<leader>mv",
+			function()
+				require("render-markdown").preview()
+			end,
+			desc = "Preview Render Markdown",
+		},
 	},
 	opts = {
 		anti_conceal = {

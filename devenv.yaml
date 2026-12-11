@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
+inputs:
+  nixpkgs:
+    url: github:cachix/devenv-nixpkgs/rolling
+
+# Neovim comes from the official prebuilt release tarball (see devenv.nix).
+# neovim-nightly-overlay was tried, but nix-community.cachix.org had no build
+# of its recent commits, and compiling it locally (Rust tree-sitter CLI)
+# brings this machine down. To switch back once the cache has a build, check
+# it first, e.g.:
+#   curl -sI https://nix-community.cachix.org/<hash>.narinfo
+# then add:
+#   neovim-nightly-overlay:
+#     url: github:nix-community/neovim-nightly-overlay

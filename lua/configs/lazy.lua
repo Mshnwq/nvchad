@@ -1,6 +1,9 @@
 return {
   defaults = { lazy = true },
   install = { colorscheme = { "nvchad" } },
+  -- no plugin here needs luarocks; disabling it also stops lazy.nvim from
+  -- ever compiling Lua via hererocks on this machine
+  rocks = { enabled = false },
 
   ui = {
     icons = {

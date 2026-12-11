@@ -1,5 +1,9 @@
 require("nvchad.options")
 
+-- tools come from the nix wrapper (home-manager), not mason: drop the
+-- mason/bin PATH entry NvChad prepends so it can never shadow them
+vim.env.PATH = vim.env.PATH:gsub(vim.pesc(vim.fn.stdpath("data") .. "/mason/bin") .. "[:;]?", "")
+
 -- o.cursorlineopt ='both' -- to enable cursorline!
 local o = vim.o
 

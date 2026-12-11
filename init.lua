@@ -31,7 +31,10 @@ require("lazy").setup({
   { import = "plugins" },
 }, lazy_config)
 
--- load theme
+-- load theme (compile the base46 cache first on a fresh data dir)
+if not vim.uv.fs_stat(vim.g.base46_cache .. "defaults") then
+  require("base46").load_all_highlights()
+end
 dofile(vim.g.base46_cache .. "defaults")
 dofile(vim.g.base46_cache .. "statusline")
 

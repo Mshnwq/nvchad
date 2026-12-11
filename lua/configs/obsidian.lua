@@ -22,15 +22,12 @@ local months = {
 }
 local days = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 local M = {
-	build = function()
-		local file = vim.fn.stdpath("data")
-			.. "/lazy/obsidian.nvim/lua/obsidian/search/ripgrep.lua"
-		local content = table.concat(vim.fn.readfile(file), "\n")
-		content = content:gsub(
-			"local additional_opts = {}",
-			'local additional_opts = { "--glob", "!_templates/**" }'
-		)
-		vim.fn.writefile(vim.split(content, "\n"), file)
+	-- skip templates in ripgrep searches; patched in memory (lua/patch.lua)
+	-- so the plugin checkout stays clean and lazy.nvim can keep updating it
+	init = function()
+		require("patch").module("obsidian.nvim", "obsidian.search.ripgrep", {
+			{ "local additional_opts = {}", 'local additional_opts = { "--glob", "!_templates/**" }' },
+		})
 	end,
 	event = {
 		"BufReadPre " .. vim.fn.expand(vault .. "/**.md"),

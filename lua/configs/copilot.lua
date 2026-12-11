@@ -1,3 +1,5 @@
+local logger = require('copilot.logger')
+
 require('copilot').setup({
   -- auto_start = false,
   panel = {

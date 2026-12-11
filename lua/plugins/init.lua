@@ -1,9 +1,12 @@
-local map = vim.keymap.set
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main", -- configs.treesitter uses the main-branch API
 		lazy = false,
-		build = ":TSUpdate",
+		build = function()
+			-- same as :TSUpdate, but bounded (see configs/treesitter.lua)
+			require("nvim-treesitter").update(nil, { max_jobs = 2 }):wait(600000)
+		end,
 		config = function()
 			require("configs.treesitter")
 		end,
@@ -23,6 +26,14 @@ return {
 	},
 	{
 		require("configs.conform"),
+	},
+
+	{
+		-- LSPs/formatters/linters are provided by the home-manager nvchad
+		-- wrapper (programs.nvchad.extraPackages), never by mason: disabled
+		-- so NvChad can't put mason/bin ahead of the nix tools on PATH
+		"mason-org/mason.nvim",
+		enabled = false,
 	},
 
 	-- My Plugins --
@@ -87,7 +98,6 @@ return {
 	{
 		"folke/ts-comments.nvim",
 		event = "VeryLazy",
-		enabled = vim.fn.has("nvim-0.10.0") == 1,
 		opts = {
 			lang = {
 				terraform = { "# %s" },
@@ -122,7 +132,13 @@ return {
 	{
 		"rcarriga/nvim-notify",
 		keys = {
-			map("n", "<leader>nn", "<Cmd>lua require('notify').dismiss()<CR>"),
+			{
+				"<leader>nn",
+				function()
+					require("notify").dismiss()
+				end,
+				desc = "Dismiss notifications",
+			},
 		},
 		config = function()
 			require("notify").setup({
@@ -175,20 +191,17 @@ return {
 		"L3MON4D3/LuaSnip",
 		version = "v2.*",
 		build = "make install_jsregexp",
-		require("luasnip.loaders.from_lua").load({
-			paths = "~/Documents/NeoVim/snip/",
-		}),
+		init = function()
+			-- picked up by nvchad.configs.luasnip (lazy-loaded per filetype)
+			vim.g.lua_snippets_path = vim.fn.expand("~/Documents/NeoVim/snip/")
+		end,
 	},
 
 	{
 		"lervag/vimtex",
 		lazy = false,
 		keys = {
-			{
-				"<leader>ml",
-				"<Cmd>VimtexCompile<CR>",
-				{ desc = "Toggle Latex" },
-			},
+			{ "<leader>ml", "<Cmd>VimtexCompile<CR>", desc = "Toggle Latex" },
 		},
 		init = function()
 			vim.g.vimtex_view_method = "zathura"
@@ -210,34 +223,20 @@ return {
 	},
 	{
 		"nvim-tree/nvim-web-devicons",
-		build = function()
-			local function prepend_before_last(filepath, new_line)
-				local lines = {}
-				for line in io.lines(filepath) do
-					table.insert(lines, line)
-				end
-				-- insert before last line
-				table.insert(lines, #lines, new_line)
-				local f = io.open(filepath, "w")
-				f:write(table.concat(lines, "\n"))
-				f:close()
-			end
-			local file1 = vim.fn.stdpath("data")
-				.. "/lazy/nvim-web-devicons/lua/nvim-web-devicons/default/icons_by_file_extension.lua"
-			prepend_before_last(
-				file1,
-				'  ["dataviewjs"]     = { icon = "", color = "#CBCB41", cterm_color = "185", name = "DV"                         },'
-			)
-			prepend_before_last(
-				file1,
-				'  ["base"]     = { icon = "", color = "#CBCB41", cterm_color = "185", name = "Base"                         },'
-			)
-			local file2 = vim.fn.stdpath("data")
-				.. "/lazy/nvim-web-devicons/lua/nvim-web-devicons/filetypes.lua"
-			prepend_before_last(file2, '  ["dataviewjs"] = "dataviewjs",')
-			prepend_before_last(file2, '  ["base"] = "base",')
+		-- custom icons through the public API (merged with NvChad's opts)
+		-- instead of patching plugin files in `build`, which left the repo
+		-- dirty and broke `git checkout` on plugin updates
+		opts = {
+			override_by_extension = {
+				dataviewjs = { icon = "", color = "#CBCB41", cterm_color = "185", name = "DV" },
+				base = { icon = "", color = "#CBCB41", cterm_color = "185", name = "Base" },
+			},
+		},
+		config = function(_, opts)
+			local devicons = require("nvim-web-devicons")
+			devicons.setup(opts)
+			devicons.set_icon_by_filetype({ dataviewjs = "dataviewjs", base = "base" })
 		end,
-		opts = {},
 	},
 
 	{
@@ -245,7 +244,7 @@ return {
 		-- "obsidian-nvim/obsidian.nvim", -- switch when merged
 		-- event = nvim-obsidian-script enables it
 		version = "*", --latest
-		build = require("configs.obsidian").build,
+		init = require("configs.obsidian").init,
 		keys = require("configs.obsidian").keys,
 		opts = require("configs.obsidian").opts,
 	},
@@ -257,7 +256,7 @@ return {
 			"nvim-treesitter/nvim-treesitter",
 			"nvim-mini/mini.nvim",
 		},
-		build = require("configs.markdown").build,
+		init = require("configs.markdown").init,
 		keys = require("configs.markdown").keys,
 		opts = require("configs.markdown").opts,
 	},

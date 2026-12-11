@@ -36,16 +36,23 @@ local ensure_installed = {
 	"nix",
 }
 
-local options = {
-	highlight = {
-		enable = true,
-		use_languagetree = true,
-	},
-	indent = { enable = true },
-}
+-- nvim-treesitter `main` branch: setup() only takes install_dir; the old
+-- `highlight`/`indent` module options are gone. Highlighting is started by
+-- NvChad (nvchad.autocmds: FileType -> vim.treesitter.start); indent is ours.
+require("nvim-treesitter").setup()
+-- async, skips installed parsers. max_jobs: the default (100) compiles every
+-- parser at once, which can exhaust RAM on a fresh install.
+require("nvim-treesitter").install(ensure_installed, { max_jobs = 2 })
 
-require("nvim-treesitter").install(ensure_installed)
-require("nvim-treesitter").setup(options)
+vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("treesitter_indent", { clear = true }),
+	callback = function(args)
+		local ok, parser = pcall(vim.treesitter.get_parser, args.buf, nil, { error = false })
+		if ok and parser then
+			vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+		end
+	end,
+})
 
 vim.treesitter.language.register("gotmpl", "mustache")
 vim.treesitter.language.register("javascript", "dataviewjs")
