@@ -66,16 +66,24 @@ set_ft(
 	"yaml.gitlab",
 	"Fix the issue where the LSP does not start with gitlab-ci."
 )
-set_ft("*.{yml,yaml}.tftpl", "yaml", "Fix the issue where the LSP for yaml.tftpl.")
+set_ft(
+	"*.{yml,yaml}.tftpl",
+	"yaml",
+	"Fix the issue where the LSP for yaml.tftpl."
+)
 
 -- TODO: fix in conform
 usercmd("DCLint", function()
 	local file = vim.fn.expand("%:p")
-	vim.system({ "dclint", "--quiet", "--fix", file }, { text = true }, function()
-		vim.schedule(function()
-			vim.cmd("edit!") -- reload buffer with fixed content
-		end)
-	end)
+	vim.system(
+		{ "dclint", "--quiet", "--fix", file },
+		{ text = true },
+		function()
+			vim.schedule(function()
+				vim.cmd("edit!") -- reload buffer with fixed content
+			end)
+		end
+	)
 end, { desc = "Fix docker-compose" })
 
 -- -----------------------------------------------------------------------------
@@ -149,9 +157,9 @@ toggle_cmd("ToggleBinary", {
 
 usercmd("GB", function()
 	-- Extract the first http(s) URL from the current line
-	local url = vim.api
-		.nvim_get_current_line()
-		:match("https?://[%w%.%-%_%~%:%/%?%#%[%]%@%!%$%&%'%(%)%*%+%,%;%=]+")
+	local url = vim.api.nvim_get_current_line():match(
+		"https?://[%w%.%-%_%~%:%/%?%#%[%]%@%!%$%&%'%(%)%*%+%,%;%=]+"
+	)
 	if not url then
 		vim.notify("No URL found on current line", vim.log.levels.WARN)
 		return
@@ -232,7 +240,10 @@ usercmd("CopyCodeBlock", function()
 		vim.notify("Not inside a code block", vim.log.levels.WARN)
 		return
 	end
-	vim.fn.setreg("+", table.concat(lines, "\n", block_start + 1, block_end - 1))
+	vim.fn.setreg(
+		"+",
+		table.concat(lines, "\n", block_start + 1, block_end - 1)
+	)
 
 	-- flash the copied region (rows are 0-based, end row inclusive)
 	local ns = vim.api.nvim_create_namespace("CopyCodeBlockHl")
@@ -246,5 +257,7 @@ usercmd("CopyCodeBlock", function()
 		{ end_row, #(lines[end_row + 1] or "") },
 		{ timeout = 300, priority = 100 }
 	)
-	vim.notify("Copied code block (" .. (block_end - block_start - 1) .. " lines)")
+	vim.notify(
+		"Copied code block (" .. (block_end - block_start - 1) .. " lines)"
+	)
 end, { desc = "Copy code block contents" })

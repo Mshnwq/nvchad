@@ -47,9 +47,11 @@ require("nvim-treesitter").install(ensure_installed, { max_jobs = 2 })
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("treesitter_indent", { clear = true }),
 	callback = function(args)
-		local ok, parser = pcall(vim.treesitter.get_parser, args.buf, nil, { error = false })
+		local ok, parser =
+			pcall(vim.treesitter.get_parser, args.buf, nil, { error = false })
 		if ok and parser then
-			vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			vim.bo[args.buf].indentexpr =
+				"v:lua.require'nvim-treesitter'.indentexpr()"
 		end
 	end,
 })

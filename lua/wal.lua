@@ -8,7 +8,8 @@ local M = {}
 
 local uv = vim.uv
 -- PYWAL_CACHE_DIR: set by the devenv sandbox, which moves XDG_CACHE_HOME
-M.dir = vim.env.PYWAL_CACHE_DIR or ((vim.env.XDG_CACHE_HOME or (vim.env.HOME .. "/.cache")) .. "/wal")
+M.dir = vim.env.PYWAL_CACHE_DIR
+	or ((vim.env.XDG_CACHE_HOME or (vim.env.HOME .. "/.cache")) .. "/wal")
 local files = { theme = "base46-dark.lua", hl = "custom-nvchad.sh" }
 
 local function path(name)
@@ -44,7 +45,11 @@ end
 function M.sync_cache()
 	local cache = vim.g.base46_cache .. "defaults"
 	local built = mtime(cache)
-	if built == 0 or mtime(path(files.theme)) > built or mtime(path(files.hl)) > built then
+	if
+		built == 0
+		or mtime(path(files.theme)) > built
+		or mtime(path(files.hl)) > built
+	then
 		require("base46").load_all_highlights()
 	end
 end

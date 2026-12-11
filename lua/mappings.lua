@@ -122,7 +122,9 @@ map("n", "<leader><A-w>", "<C-w>q", { desc = "Close Window" })
 -- Navigate windows (also escapes terminal mode first)
 for key, dir in pairs({ Left = "h", Right = "l", Down = "j", Up = "k" }) do
 	map({ "n", "t" }, "<A-" .. key .. ">", function()
-		local keys = (vim.fn.mode() == "t" and "<C-\\><C-n>" or "") .. "<C-w>" .. dir
+		local keys = (vim.fn.mode() == "t" and "<C-\\><C-n>" or "")
+			.. "<C-w>"
+			.. dir
 		vim.api.nvim_feedkeys(
 			vim.api.nvim_replace_termcodes(keys, true, false, true),
 			"n",

@@ -35,6 +35,17 @@ Language tools are not in the sandbox; they come from the home-manager wrapper.
 Update plugins in the sandbox with `:Lazy update`, check that things still work,
 then commit `lazy-lock.json`.
 
+## Formatting
+
+Git hooks (devenv `git-hooks`, installed by `devenv shell`) format staged files
+on commit the same way conform.nvim does in the editor: StyLua (`stylua.toml`)
+for Lua, `nixfmt --width 80` for Nix, `rumdl fmt` for Markdown and Prettier for
+YAML. Run them over the whole repo with:
+
+```sh
+devenv shell -- prek run --all-files
+```
+
 ## Deploying
 
 1. Commit and push.

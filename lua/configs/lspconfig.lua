@@ -142,20 +142,28 @@ vim.lsp.config("markdown_oxide", {
 	on_attach = function(client, bufnr)
 		custom_on_attach(client, bufnr)
 		for _, cmd in ipairs({ "today", "tomorrow", "yesterday" }) do
-			vim.api.nvim_buf_create_user_command(bufnr, cmd:gsub("^%l", string.upper), function()
-				client:exec_cmd({
-					title = ("Markdown-Oxide-%s"):format(cmd),
-					command = "jump",
-					arguments = { cmd },
-				}, { bufnr = bufnr })
-			end, { desc = ("Open %s daily note"):format(cmd) })
+			vim.api.nvim_buf_create_user_command(
+				bufnr,
+				cmd:gsub("^%l", string.upper),
+				function()
+					client:exec_cmd({
+						title = ("Markdown-Oxide-%s"):format(cmd),
+						command = "jump",
+						arguments = { cmd },
+					}, { bufnr = bufnr })
+				end,
+				{ desc = ("Open %s daily note"):format(cmd) }
+			)
 		end
 	end,
 })
 -- enable codelens once per buffer when markdown_oxide attaches
 -- (was re-enabled on every TextChanged/InsertLeave/CursorHold/BufEnter)
 vim.api.nvim_create_autocmd("LspAttach", {
-	group = vim.api.nvim_create_augroup("markdown_oxide_codelens", { clear = true }),
+	group = vim.api.nvim_create_augroup(
+		"markdown_oxide_codelens",
+		{ clear = true }
+	),
 	callback = function(args)
 		local client = vim.lsp.get_client_by_id(args.data.client_id)
 		if client and client.name == "markdown_oxide" then
@@ -183,11 +191,17 @@ if Provider and Provider.name == "codelens" then
 				if state.version == buf_versions[bufnr] then
 					local row_lenses = state.row_lenses[row]
 					if not row_lenses then
-						api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
+						api.nvim_buf_clear_namespace(
+							bufnr,
+							state.namespace,
+							row,
+							row + 1
+						)
 					elseif row_lenses.version ~= state.version then
 						row_lenses.version = state.version
 						table.sort(row_lenses.lenses, function(x, y)
-							return x.range.start.character < y.range.start.character
+							return x.range.start.character
+								< y.range.start.character
 						end)
 						local client = vim.lsp.get_client_by_id(client_id)
 						local titles, unresolved = {}, false
@@ -210,13 +224,33 @@ if Provider and Provider.name == "codelens" then
 							{}
 						) > 0
 						if not unresolved or not had_extmark then
-							api.nvim_buf_clear_namespace(bufnr, state.namespace, row, row + 1)
+							api.nvim_buf_clear_namespace(
+								bufnr,
+								state.namespace,
+								row,
+								row + 1
+							)
 							if #titles > 0 then
-								api.nvim_buf_set_extmark(bufnr, state.namespace, row, 0, {
-									virt_text = { { "  " .. table.concat(titles, " | "), "LspCodeLens" } },
-									virt_text_pos = "eol",
-									hl_mode = "combine",
-								})
+								api.nvim_buf_set_extmark(
+									bufnr,
+									state.namespace,
+									row,
+									0,
+									{
+										virt_text = {
+											{
+												"  "
+													.. table.concat(
+														titles,
+														" | "
+													),
+												"LspCodeLens",
+											},
+										},
+										virt_text_pos = "eol",
+										hl_mode = "combine",
+									}
+								)
 							end
 						end
 					end
@@ -226,7 +260,12 @@ if Provider and Provider.name == "codelens" then
 		-- clear extmarks beyond the bottom of the buffer
 		if botrow == api.nvim_buf_line_count(bufnr) - 1 then
 			for _, state in pairs(self.client_state) do
-				api.nvim_buf_clear_namespace(bufnr, state.namespace, botrow + 1, -1)
+				api.nvim_buf_clear_namespace(
+					bufnr,
+					state.namespace,
+					botrow + 1,
+					-1
+				)
 			end
 		end
 	end
@@ -262,7 +301,8 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.keymap.set("n", "zG", function()
 			vim.lsp.buf.code_action({
 				filter = function(action)
-					return action.title:lower():find("to the user dictionary") ~= nil
+					return action.title:lower():find("to the user dictionary")
+						~= nil
 				end,
 				apply = true,
 			})

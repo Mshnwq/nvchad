@@ -40,14 +40,21 @@ M.ui = {
 				local result, tabs = "", fn.tabpagenr("$")
 				if tabs > 1 then
 					for nr = 1, tabs, 1 do
-						local tab_hl = "TabO" .. (nr == fn.tabpagenr() and "n" or "ff")
-						result = result .. btn(" " .. nr .. " ", tab_hl, "GotoTab", nr)
+						local tab_hl = "TabO"
+							.. (nr == fn.tabpagenr() and "n" or "ff")
+						result = result
+							.. btn(" " .. nr .. " ", tab_hl, "GotoTab", nr)
 					end
 					local small_btn = btn(" ", "TabTitle", "ToggleTabs")
-					local new_tabtn = btn("%#St_file_sep#" .. sep_ul .. "%#St_pos_text# 󰐕 ", "TabNewBtn", "NewTab")
+					local new_tabtn = btn(
+						"%#St_file_sep#" .. sep_ul .. "%#St_pos_text# 󰐕 ",
+						"TabNewBtn",
+						"NewTab"
+					)
 					-- local tabstoggleBtn = btn("%#St_pos_text# TABS ", "TabTitle", "ToggleTabs")
 					-- return g.TbTabsToggled == 1 and small_btn or new_tabtn .. result .. tabstoggleBtn
-					return g.TbTabsToggled == 1 and small_btn or new_tabtn .. result
+					return g.TbTabsToggled == 1 and small_btn
+						or new_tabtn .. result
 				end
 				return ""
 			end,
@@ -55,7 +62,18 @@ M.ui = {
 	},
 
 	statusline = {
-		order = { "mode", "file", "git", "%=", "lsp_msg", "%=", "diagnostics", "lint", "lsp", "cursor" },
+		order = {
+			"mode",
+			"file",
+			"git",
+			"%=",
+			"lsp_msg",
+			"%=",
+			"diagnostics",
+			"lint",
+			"lsp",
+			"cursor",
+		},
 		modules = {
 			mode = function()
 				local utils = require("nvchad.stl.utils")
@@ -64,14 +82,24 @@ M.ui = {
 				end
 				local modes = utils.modes
 				local m = vim.api.nvim_get_mode().mode
-				local current_mode = "%#St_" .. modes[m][2] .. "Mode# " .. modes[m][1] .. " "
+				local current_mode = "%#St_"
+					.. modes[m][2]
+					.. "Mode# "
+					.. modes[m][1]
+					.. " "
 				local mode_sep1 = "%#St_" .. modes[m][2] .. "ModeSep#" .. sep_dr
 				return current_mode .. mode_sep1
 			end,
 			file = function()
 				local x = require("nvchad.stl.utils").file()
 				local name = " " .. x[2] .. " "
-				return "%#St_file_sep#" .. sep_ul .. "%#St_file# " .. x[1] .. name .. "%#St_file_sep#" .. sep_dr
+				return "%#St_file_sep#"
+					.. sep_ul
+					.. "%#St_file# "
+					.. x[1]
+					.. name
+					.. "%#St_file_sep#"
+					.. sep_dr
 			end,
 			lint = function()
 				local linters = require("lint").get_running()

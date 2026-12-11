@@ -5,6 +5,9 @@ if theme then
 	return theme
 end
 vim.schedule(function()
-	vim.notify("pywal theme not generated yet (run wal); using onedark", vim.log.levels.WARN)
+	vim.notify(
+		"pywal theme not generated yet (run wal); using onedark",
+		vim.log.levels.WARN
+	)
 end)
 return require("base46.themes.onedark")

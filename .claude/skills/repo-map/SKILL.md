@@ -10,6 +10,7 @@ NvChad v2.5 user config ("starter") for Neovim 0.13. Deployed by home-manager
 copy in `~/.config/nvim`; developed here in a devenv sandbox.
 
 ## Layout
+
 - `init.lua` — bootstraps lazy.nvim, imports NvChad + `lua/plugins`, loads base46 cache
 - `lua/plugins/init.lua` — all plugin specs (single file)
 - `lua/configs/` — one file per plugin's opts/setup (`lspconfig`, `conform`, `lint`,
@@ -25,14 +26,17 @@ copy in `~/.config/nvim`; developed here in a devenv sandbox.
 - `stylua.toml` — formatting (tabs; not dot-prefixed so nix4nvchad copies it)
 
 ## Commands
+
 - sandbox nvim: `devenv shell -- nvim` (config = this repo; data/state/cache in `.nvim/`, gitignored)
 - update plugins: in the sandbox `:Lazy update`, then commit `lazy-lock.json`
 - headless check: `devenv shell -- nvim --headless "+Lazy! sync" +qa`
-- format: `stylua lua/ init.lua`
+- format: git hooks run on commit (stylua, nixfmt, rumdl fmt, prettier for yaml);
+  whole repo: `devenv shell -- prek run --all-files`
 - deploy: commit + push, bump `nvchad-starter` rev in dotfiles `flake.nix`, home-manager switch,
   then `:Lazy restore` once in the real nvim
 
 ## Conventions
+
 - LSP: native `vim.lsp.config()` / `vim.lsp.enable()` (list in `configs/lspconfig.lua`)
 - tools (LSPs, formatters, linters) come from the nix wrapper's PATH; mason.nvim is disabled
 - never edit files inside plugin checkouts: lazy.nvim refuses to update dirty plugins;
@@ -42,6 +46,7 @@ copy in `~/.config/nvim`; developed here in a devenv sandbox.
 - never run nix builds that compile (laptop crashes): only substituted/prebuilt, dry-run first
 
 ## Where to look
+
 - LSP servers, codelens end-of-line renderer, `<C-k>` signature: `lua/configs/lspconfig.lua`
 - formatters: `lua/configs/conform.lua`; linters: `lua/configs/lint.lua`
 - treesitter parsers (main branch, `ensure_installed`): `lua/configs/treesitter.lua`

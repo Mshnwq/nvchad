@@ -2,18 +2,25 @@ local M = {
 	-- quote callout patch, applied in memory (lua/patch.lua) so the plugin
 	-- checkout stays clean and lazy.nvim can keep updating it
 	init = function()
-		require("patch").module("render-markdown.nvim", "render-markdown.render.markdown.quote", {
+		require("patch").module(
+			"render-markdown.nvim",
+			"render-markdown.render.markdown.quote",
 			{
-				"virt_text = { { title or config.rendered, config.highlight } }",
-				"virt_text = { { title or config%.rendered %.%. %' '"
-					.. ', "RenderMarkdownQuoteTitle" } }',
-			},
-			{ "return icon .. ' ' .. title", "return icon %.%. ' ' %.%. title %.%. ' '" },
-			{
-				"virt_text = { { self.data.icon, self.data.highlight } }",
-				'virt_text = { { self%.data%.icon, "RenderMarkdownQuoteIcon" } }',
-			},
-		})
+				{
+					"virt_text = { { title or config.rendered, config.highlight } }",
+					"virt_text = { { title or config%.rendered %.%. %' '"
+						.. ', "RenderMarkdownQuoteTitle" } }',
+				},
+				{
+					"return icon .. ' ' .. title",
+					"return icon %.%. ' ' %.%. title %.%. ' '",
+				},
+				{
+					"virt_text = { { self.data.icon, self.data.highlight } }",
+					'virt_text = { { self%.data%.icon, "RenderMarkdownQuoteIcon" } }',
+				},
+			}
+		)
 	end,
 	-- lazy.nvim key specs: the plugin loads on first press
 	keys = {

@@ -4,7 +4,11 @@ return {
 	enabled = true,
 	lazy = false, -- NO NEED to Lazy load
 	keys = {
-		{ "<leader>mm", "<cmd>Neominimap Toggle<cr>", desc = "Toggle global minimap" },
+		{
+			"<leader>mm",
+			"<cmd>Neominimap Toggle<cr>",
+			desc = "Toggle global minimap",
+		},
 	},
 	init = function()
 		vim.opt.wrap = true

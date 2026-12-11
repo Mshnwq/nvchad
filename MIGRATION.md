@@ -32,6 +32,7 @@ plus changes to the home-manager config in the dotfiles.
 - **`lazy-lock.json`:** 32 plugins updated. Added: mini.ai, mini.surround,
   nvim-ufo, promise-async, obsidian.nvim, outline.nvim, render-markdown,
   vimtex. Removed: hover.nvim.
+
 - **nvim-treesitter is on the `main` branch** (`master` is frozen):
   - `setup()` now only takes `install_dir`.
   - Parsers install with `require("nvim-treesitter").install(list, { max_jobs = 2 })`.
@@ -39,10 +40,13 @@ plus changes to the home-manager config in the dotfiles.
   - Indent is set per buffer in a FileType autocmd
     (`indentexpr = v:lua.require'nvim-treesitter'.indentexpr()`).
   - `build` runs `update():wait()`, again capped at 2 jobs.
+
 - **mason.nvim is disabled.** Tools come from the nix wrapper's `PATH`, and
   `options.lua` removes the `mason/bin` entry NvChad adds to `PATH`.
+
 - **lazy.nvim's luarocks support is off** (`rocks.enabled = false`). No plugin
   needs it, and it could trigger a local build.
+
 - **obsidian.nvim is back on upstream** `obsidian-nvim/obsidian.nvim` (v3.16.10).
   The `mshnwq` fork's changes, redone:
 
