@@ -32,7 +32,7 @@
   "nvim-treesitter": { "branch": "main", "commit": "a7250f678e38943f12cd72c6d962ad564626c0aa" },
   "nvim-ufo": { "branch": "main", "commit": "ab3eb124062422d276fae49e0dd63b3ad1062cfc" },
   "nvim-web-devicons": { "branch": "master", "commit": "ff24e6b2dca4468aceb55418aa6938273dadb8eb" },
-  "obsidian.nvim": { "branch": "main", "commit": "d0d4b808ff178f28d53c783cdbdbf4df307559de" },
+  "obsidian.nvim": { "branch": "main", "commit": "15af492b64f4677959fe95008f1d5b782fe1f86a" },
   "outline.nvim": { "branch": "main", "commit": "6f95d46ff1d128fd4e6ec77f660caec6ad40a122" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "promise-async": { "branch": "main", "commit": "119e8961014c9bfaf1487bf3c2a393d254f337e2" },

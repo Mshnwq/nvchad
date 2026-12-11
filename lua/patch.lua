@@ -13,7 +13,9 @@ local M = {}
 function M.module(plugin, modname, subs)
 	package.preload[modname] = function(...)
 		local spec = require("lazy.core.config").plugins[plugin]
-		local file = spec.dir .. "/lua/" .. modname:gsub("%.", "/") .. ".lua"
+		local base = spec.dir .. "/lua/" .. modname:gsub("%.", "/")
+		local file = vim.uv.fs_stat(base .. ".lua") and base .. ".lua"
+			or base .. "/init.lua"
 		local fd = assert(io.open(file, "r"))
 		local src = fd:read("*a")
 		fd:close()
@@ -22,7 +24,10 @@ function M.module(plugin, modname, subs)
 			src, n = src:gsub(sub[1], sub[2])
 			if n == 0 then
 				vim.notify(
-					("patch for %s no longer matches: %s"):format(modname, sub[1]),
+					("patch for %s no longer matches: %s"):format(
+						modname,
+						sub[1]
+					),
 					vim.log.levels.WARN
 				)
 			end

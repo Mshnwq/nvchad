@@ -5,7 +5,9 @@ return {
 		lazy = false,
 		build = function()
 			-- same as :TSUpdate, but bounded (see configs/treesitter.lua)
-			require("nvim-treesitter").update(nil, { max_jobs = 2 }):wait(600000)
+			require("nvim-treesitter")
+				.update(nil, { max_jobs = 2 })
+				:wait(600000)
 		end,
 		config = function()
 			require("configs.treesitter")
@@ -228,20 +230,32 @@ return {
 		-- dirty and broke `git checkout` on plugin updates
 		opts = {
 			override_by_extension = {
-				dataviewjs = { icon = "", color = "#CBCB41", cterm_color = "185", name = "DV" },
-				base = { icon = "", color = "#CBCB41", cterm_color = "185", name = "Base" },
+				dataviewjs = {
+					icon = "",
+					color = "#CBCB41",
+					cterm_color = "185",
+					name = "DV",
+				},
+				base = {
+					icon = "",
+					color = "#CBCB41",
+					cterm_color = "185",
+					name = "Base",
+				},
 			},
 		},
 		config = function(_, opts)
 			local devicons = require("nvim-web-devicons")
 			devicons.setup(opts)
-			devicons.set_icon_by_filetype({ dataviewjs = "dataviewjs", base = "base" })
+			devicons.set_icon_by_filetype({
+				dataviewjs = "dataviewjs",
+				base = "base",
+			})
 		end,
 	},
 
 	{
-		"mshnwq/obsidian.nvim", -- my outgoing link fork
-		-- "obsidian-nvim/obsidian.nvim", -- switch when merged
+		"obsidian-nvim/obsidian.nvim", -- fork changes live in configs/obsidian.lua
 		-- event = nvim-obsidian-script enables it
 		version = "*", --latest
 		init = require("configs.obsidian").init,

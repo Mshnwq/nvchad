@@ -22,11 +22,28 @@ local months = {
 }
 local days = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 local M = {
-	-- skip templates in ripgrep searches; patched in memory (lua/patch.lua)
-	-- so the plugin checkout stays clean and lazy.nvim can keep updating it
+	-- What the old mshnwq/obsidian.nvim fork changed, done on upstream:
+	-- * no <CR> smart action: vim.g.obsidian_default_keymap (]o/[o are
+	--   re-mapped in callbacks.enter_note)
+	-- * no obsidian-ls (markdown_oxide serves the vault): runtime patch
+	-- * {{outlinks}} in the footer: runtime patch + M.outlinks below
+	-- * templates out of searches: upstream default (search include_templates)
+	-- Patches are applied in memory (lua/patch.lua): the checkout stays clean
+	-- and a patch that stops matching after an update is reported.
 	init = function()
-		require("patch").module("obsidian.nvim", "obsidian.search.ripgrep", {
-			{ "local additional_opts = {}", 'local additional_opts = { "--glob", "!_templates/**" }' },
+		vim.g.obsidian_default_keymap = false
+		local patch = require("patch")
+		patch.module("obsidian.nvim", "obsidian.autocmds", {
+			{
+				'require%("obsidian%.lsp"%)%.start%(ev%.buf%)',
+				"-- obsidian-ls disabled",
+			},
+		})
+		patch.module("obsidian.nvim", "obsidian.footer", {
+			{
+				"backlinks = state%.backlinks or 0,",
+				'backlinks = state.backlinks or 0, outlinks = require("configs.obsidian").outlinks(buf),',
+			},
 		})
 	end,
 	event = {
@@ -213,10 +230,6 @@ local M = {
 				end)
 			end,
 			enter_note = function()
-				-- TODO: Broken
-				-- vim.keymap.del("n", "<CR>", { buffer = true })
-				vim.keymap.del("n", "]o", { buffer = true })
-				vim.keymap.del("n", "[o", { buffer = true })
 				vim.keymap.set("n", "]o", function()
 					require("obsidian.api").nav_link("next")
 					vim.cmd("normal! zz")
@@ -423,4 +436,19 @@ local M = {
 		},
 	},
 }
+--- Unique outgoing [[wikilinks]] in a buffer, embeds (![[...]]) excluded.
+---@param buf integer
+---@return integer
+function M.outlinks(buf)
+	local seen, n = {}, 0
+	for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+		for pos, link in line:gmatch("()(%[%[.-%]%])") do
+			if line:sub(pos - 1, pos - 1) ~= "!" and not seen[link] then
+				seen[link], n = true, n + 1
+			end
+		end
+	end
+	return n
+end
+
 return M
