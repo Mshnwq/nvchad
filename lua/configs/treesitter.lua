@@ -54,6 +54,9 @@ end
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("treesitter_indent", { clear = true }),
 	callback = function(args)
+		if require("bigfile").is_big(args.buf) then
+			return
+		end
 		local ok, parser =
 			pcall(vim.treesitter.get_parser, args.buf, nil, { error = false })
 		if ok and parser then

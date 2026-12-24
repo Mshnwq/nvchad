@@ -12,7 +12,15 @@ local sources = {
 		},
 	},
 	{ name = "luasnip", keyword_length = 2 },
-	{ name = "buffer" },
+	{
+		name = "buffer",
+		option = {
+			get_bufnrs = function()
+				local buf = vim.api.nvim_get_current_buf()
+				return require("bigfile").is_big(buf) and {} or { buf }
+			end,
+		},
+	},
 	{ name = "nvim_lua" },
 	{ name = "path" },
 }

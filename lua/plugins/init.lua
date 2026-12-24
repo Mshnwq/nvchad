@@ -47,7 +47,10 @@ return {
 		},
 		config = function()
 			require("ufo").setup({
-				provider_selector = function()
+				provider_selector = function(buf)
+					if require("bigfile").is_big(buf) then
+						return ""
+					end
 					return { "treesitter", "indent" }
 				end,
 			})
