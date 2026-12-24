@@ -47,7 +47,10 @@ return {
 		},
 		config = function()
 			require("ufo").setup({
-				provider_selector = function()
+				provider_selector = function(buf)
+					if require("bigfile").is_big(buf) then
+						return ""
+					end
 					return { "treesitter", "indent" }
 				end,
 			})
@@ -118,7 +121,7 @@ return {
 			{ "nvim-lua/plenary.nvim" },
 			{ "nvim-telescope/telescope.nvim" },
 		},
-		event = "LspAttach",
+		lazy = true, -- loaded by <leader>da (configs/lspconfig.lua)
 		config = function()
 			require("tiny-code-action").setup()
 		end,
@@ -150,8 +153,7 @@ return {
 	},
 	{
 		"folke/noice.nvim",
-		enabled = true,
-		lazy = false, -- NO NEED to Lazy load
+		event = "VeryLazy", -- was the largest cost before the first screen
 		dependencies = {
 			"MunifTanjim/nui.nvim",
 			"rcarriga/nvim-notify",
@@ -164,7 +166,13 @@ return {
 	-- git helpers
 	{
 		"NeogitOrg/neogit",
-		event = "VeryLazy",
+		-- also keeps telescope and diffview out of startup
+		cmd = {
+			"Neogit",
+			"NeogitCommit",
+			"NeogitLogCurrent",
+			"NeogitResetState",
+		},
 		dependencies = {
 			"nvim-lua/plenary.nvim", -- required
 			"sindrets/diffview.nvim", -- optional - Diff integration
@@ -176,7 +184,13 @@ return {
 	},
 	{
 		"Juksuu/worktrees.nvim",
-		event = "VeryLazy",
+		-- <leader>gws loads it through its telescope extension
+		cmd = {
+			"GitWorktreeCreate",
+			"GitWorktreeCreateExisting",
+			"GitWorktreeRemove",
+			"GitWorktreeSwitch",
+		},
 		config = function()
 			require("worktrees").setup()
 		end,
@@ -268,7 +282,7 @@ return {
 		-- apply quote callout patch
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter",
-			"nvim-mini/mini.nvim",
+			"nvim-tree/nvim-web-devicons",
 		},
 		init = require("configs.markdown").init,
 		keys = require("configs.markdown").keys,

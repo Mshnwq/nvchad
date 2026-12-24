@@ -1,5 +1,4 @@
 -- lua/configs/lspconfig.lua
-require("nvchad.configs.lspconfig").defaults()
 local nvlsp = require("nvchad.configs.lspconfig")
 local map = vim.keymap.set
 local nomap = vim.keymap.del
@@ -12,8 +11,7 @@ local custom_on_attach = function(_, bufnr)
 	for _, lhs in ipairs({ "gri", "grt", "grr", "grn", "gra" }) do
 		pcall(nomap, "n", lhs)
 	end
-	map("n", "gD", vim.lsp.buf.declaration, opts("Go to declaration"))
-	map("n", "gd", vim.lsp.buf.definition, opts("Go to definition"))
+	-- gD and gd come from NvChad's own LspAttach
 	map("n", "gi", vim.lsp.buf.implementation, opts("Go to implementation"))
 	map("n", "gt", vim.lsp.buf.type_definition, opts("Go to type definition"))
 	map("n", "gr", vim.lsp.buf.references, opts("Show references"))
@@ -42,14 +40,17 @@ local custom_on_attach = function(_, bufnr)
 	end, opts("Toggle signature help"))
 end
 
--- override for all
+-- Override for all. This file loads when a file is already open, and
+-- vim.lsp.enable() then starts matching servers at once: every config() call
+-- must come before the enable() that uses it. defaults() enables lua_ls.
 vim.lsp.config("*", {
 	capabilities = nvlsp.capabilities,
 	on_init = nvlsp.on_init,
 	on_attach = custom_on_attach,
 })
+nvlsp.defaults()
 
--- list of all servers configured.
+-- list of all servers, enabled at the end of this file.
 -- https://github.com/neovim/nvim-lspconfig/tree/master/lsp
 local enabled_servers = {
 	"bashls",
@@ -67,8 +68,10 @@ local enabled_servers = {
 	"gitlab_ci_ls",
 	"docker_compose_language_service",
 	"dockerls",
+	-- Markdown
+	"markdown_oxide",
+	"harper_ls",
 }
-vim.lsp.enable(enabled_servers)
 
 vim.lsp.config("yamlls", {
 	filetypes = { "yaml" },
@@ -106,9 +109,6 @@ vim.lsp.config("yamlls", {
 			},
 			disableAdditionalProperties = false,
 			maxItemsComputed = 5000,
-			trace = {
-				server = "verbose",
-			},
 		},
 		redhat = {
 			telemetry = {
@@ -171,7 +171,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		end
 	end,
 })
-vim.lsp.enable("markdown_oxide")
 
 -- Code lens at end of line (0.13 draws a virtual line above, with no option
 -- to change that). The Provider class is reachable via the capability
@@ -274,6 +273,10 @@ end
 vim.lsp.config("harper_ls", {
 	filetypes = { "markdown" },
 	root_markers = { ".obsidian" },
+	workspace_required = true, -- vault only, not every Markdown file
+	-- quitting while harper-ls is still starting left it running (170 MB each):
+	-- kill it if it has not stopped after this many ms
+	exit_timeout = 200,
 	settings = {
 		["harper-ls"] = {
 			userDictPath = "~/Documents/NeoVim/spell/en.utf-8.add",
@@ -293,7 +296,8 @@ vim.lsp.config("harper_ls", {
 		},
 	},
 })
-vim.lsp.enable("harper_ls")
+
+vim.lsp.enable(enabled_servers)
 
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = "markdown",

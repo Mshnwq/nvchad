@@ -5,13 +5,15 @@
 ---@type ChadrcConfig
 local M = {}
 
+-- pywal colors, from ~/.cache/wal/custom-nvchad.sh (see lua/wal.lua)
+local wal_hl = require("wal").hl()
+
 M.base46 = {
 	transparency = true,
 	theme = "chadwal",
 
-	-- pywal colors, from ~/.cache/wal/custom-nvchad.sh (see lua/wal.lua)
-	hl_override = require("wal").hl().hl_override,
-	hl_add = require("wal").hl().hl_add,
+	hl_override = wal_hl.hl_override,
+	hl_add = wal_hl.hl_add,
 }
 
 _G.sep_ul = ""
@@ -102,7 +104,9 @@ M.ui = {
 					.. sep_dr
 			end,
 			lint = function()
-				local linters = require("lint").get_running()
+				-- don't require() it: that would load nvim-lint on the first redraw
+				local lint = package.loaded["lint"]
+				local linters = lint and lint.get_running() or {}
 				if #linters == 0 then
 					return "%#St_Lint# 󰦕 "
 				end

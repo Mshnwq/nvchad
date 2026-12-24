@@ -7,22 +7,13 @@ end
 local usercmd = vim.api.nvim_create_user_command
 
 -- -----------------------------------------------------------------------------
--- Clipboard (wayland)
+-- Clipboard (wayland): NvChad sets clipboard=unnamedplus, so nvim runs wl-copy
+-- itself on every yank
 -- -----------------------------------------------------------------------------
 autocmd("TextYankPost", {
 	group = augroup("yankhighlight"),
 	callback = function()
 		vim.hl.hl_op() -- 0.13: replaces the deprecated vim.hl.on_yank()
-		local ev = vim.v.event
-		-- skip black-hole ops ("_d, "_x from mappings.lua): nothing was stored
-		if (ev.operator == "y" or ev.operator == "d") and ev.regname ~= "_" then
-			local text = table.concat(ev.regcontents, "\n")
-			if ev.regtype == "V" then
-				text = text .. "\n" -- linewise, same as getreg()
-			end
-			-- async: never block the UI on wl-copy
-			vim.system({ "wl-copy" }, { stdin = text })
-		end
 	end,
 })
 
@@ -85,6 +76,20 @@ usercmd("DCLint", function()
 		end
 	)
 end, { desc = "Fix docker-compose" })
+
+-- -----------------------------------------------------------------------------
+-- Large files: drop tree-sitter highlighting. Registered after
+-- nvchad.autocmds, whose FileType autocmd starts it.
+-- -----------------------------------------------------------------------------
+autocmd("FileType", {
+	group = augroup("bigfile_highlight"),
+	callback = function(args)
+		local bigfile = require("bigfile")
+		if bigfile.is_big(args.buf, bigfile.max_highlight_lines) then
+			vim.treesitter.stop(args.buf)
+		end
+	end,
+})
 
 -- -----------------------------------------------------------------------------
 -- Macro notifications
@@ -183,7 +188,8 @@ require("wal").watch()
 -- -----------------------------------------------------------------------------
 -- Markdown
 -- -----------------------------------------------------------------------------
--- Heading fold expression (from linkarzu/dotfiles-latest).
+-- Heading fold expression (from linkarzu/dotfiles-latest), for notes too big
+-- for ufo, which provides the folds otherwise (lua/bigfile.lua).
 -- Kept here instead of mappings.lua: mappings load in vim.schedule, which is
 -- too late for a markdown file passed on the command line.
 function _G.markdown_foldexpr()
@@ -196,10 +202,12 @@ end
 
 autocmd("FileType", {
 	pattern = "markdown",
-	callback = function()
-		vim.opt_local.foldmethod = "expr"
-		vim.opt_local.foldexpr = "v:lua.markdown_foldexpr()"
-		vim.opt_local.foldlevel = 99
+	callback = function(args)
+		if require("bigfile").is_big(args.buf) then
+			vim.opt_local.foldmethod = "expr"
+			vim.opt_local.foldexpr = "v:lua.markdown_foldexpr()"
+			vim.opt_local.foldlevel = 99
+		end
 
 		-- ]] / [[ + center
 		local function wrap(key)

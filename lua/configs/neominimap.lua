@@ -1,8 +1,7 @@
 return {
 	"Isrothy/neominimap.nvim",
 	version = "v3.*.*",
-	enabled = true,
-	lazy = false, -- NO NEED to Lazy load
+	cmd = "Neominimap", -- auto_enable is off: nothing to do until toggled
 	keys = {
 		{
 			"<leader>mm",

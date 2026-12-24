@@ -1,13 +1,34 @@
 local lint = require("lint")
 
+-- kube-linter only makes sense on Kubernetes manifests, not on every YAML file
+local function is_kubernetes(bufnr)
+	local has_api, has_kind = false, false
+	for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+		has_api = has_api or line:find("^apiVersion:") ~= nil
+		has_kind = has_kind or line:find("^kind:") ~= nil
+		if has_api and has_kind then
+			return true
+		end
+	end
+	return false
+end
+
 vim.api.nvim_create_autocmd({
-	"BufEnter",
+	"BufReadPost",
 	"BufWritePost",
 	"InsertLeave",
 }, {
 	group = vim.api.nvim_create_augroup("nvim_lint", { clear = true }),
-	callback = function()
-		lint.try_lint()
+	callback = function(args)
+		lint.try_lint(nil, {
+			filter = function(linter)
+				-- the others read the file from disk: unsaved text is invisible
+				if args.event == "InsertLeave" and not linter.stdin then
+					return false
+				end
+				return linter.name ~= "kubelint" or is_kubernetes(args.buf)
+			end,
+		})
 	end,
 })
 
@@ -26,51 +47,13 @@ lint.linters_by_ft = {
 	terraform = { "tflint" },
 	dockerfile = { "hadolint" },
 	["yaml.docker-compose"] = { "dclint" }, -- custom (my fork merged)
-	helm = { "helmlint" }, -- custom
 	yaml = { "kubelint" }, -- custom
 	markdown = { "rumdl" },
 }
 
-lint.linters.luacheck.args = {
-	"--globals",
-	"love",
-	"vim",
-}
-
--- Function to find the Helm chart root directory
-local function find_helm_chart_root(bufnr)
-	local fname = vim.api.nvim_buf_get_name(bufnr) -- Get the current buffer's file name
-	local dir = vim.fn.fnamemodify(fname, ":h") -- Get the directory of the current file
-	local root = vim.fn.finddir("Chart.yaml", dir .. ";") -- Find the nearest Chart.yaml in parent directories
-	return root ~= "" and vim.fn.fnamemodify(root, ":h") or nil -- Return the directory if found, nil otherwise
-end
--- Define the parser for `helm lint`
-local helm_parser = require("lint.parser").from_pattern(
-	"^%[([A-Z]+)%]%s+(.-):%s+(.+)$",
-	{ "severity", "file", "message" },
-	{
-		information = vim.diagnostic.severity.INFO,
-		error = vim.diagnostic.severity.ERROR,
-		warning = vim.diagnostic.severity.WARN,
-	}
-)
-lint.linters.helmlint = {
-	cmd = "helm",
-	stdin = false,
-	append_fname = true, -- Automatically append the filename to args
-	args_fn = function()
-		local bufnr = vim.api.nvim_get_current_buf() -- Get the current buffer number
-		local root = find_helm_chart_root(bufnr) -- Find the Helm chart root directory
-		if root then
-			return { "lint", root } -- Use the Helm chart root directory as the argument
-		else
-			return {} -- Return an empty argument list if no Chart.yaml is found
-		end
-	end,
-	stream = "stdout",
-	ignore_exitcode = true,
-	parser = helm_parser,
-}
+-- in front of the default args, which end in "-" (read stdin)
+lint.linters.luacheck.args =
+	vim.list_extend({ "--globals", "love", "vim" }, lint.linters.luacheck.args)
 
 lint.linters.kubelint = {
 	cmd = "kube-linter",

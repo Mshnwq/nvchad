@@ -1,7 +1,8 @@
 -- https://github.com/stevearc/conform.nvim#setupopts
 return {
 	"stevearc/conform.nvim",
-	event = "BufWritePre",
+	-- no format on save: <leader>mp / <leader>mf load it through require()
+	cmd = "ConformInfo",
 	opts = {
 		log_level = vim.log.levels.WARN, -- TRACE logs every format (MBs of conform.log)
 		-- format_on_save = {
