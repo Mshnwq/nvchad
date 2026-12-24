@@ -17,6 +17,8 @@ config before them, and its line numbers refer to `6327be0`.
 
 In the 20,000-line Lua file, the longest freeze on open went from 362 to 41 ms,
 the first `o` from 449 to 59 ms, and typing from 32 to 10 ms per key.
+The limits are now 3,000 lines for folds, indent and buffer words, and 5,000
+for highlighting (`lua/bigfile.lua`).
 
 Found while fixing, and not in the report below:
 

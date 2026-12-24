@@ -4,9 +4,9 @@
 local M = {}
 
 -- tree-sitter folds (ufo), tree-sitter indent, words from the buffer in cmp
-M.max_lines = 5000
+M.max_lines = 3000
 -- tree-sitter highlighting; vim's regex syntax takes over
-M.max_highlight_lines = 10000
+M.max_highlight_lines = 5000
 
 ---@param buf integer
 ---@param limit? integer defaults to M.max_lines
