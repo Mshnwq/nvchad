@@ -273,6 +273,7 @@ end
 vim.lsp.config("harper_ls", {
 	filetypes = { "markdown" },
 	root_markers = { ".obsidian" },
+	workspace_required = true, -- vault only, not every Markdown file
 	-- quitting while harper-ls is still starting left it running (170 MB each):
 	-- kill it if it has not stopped after this many ms
 	exit_timeout = 200,
