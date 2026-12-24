@@ -273,6 +273,9 @@ end
 vim.lsp.config("harper_ls", {
 	filetypes = { "markdown" },
 	root_markers = { ".obsidian" },
+	-- quitting while harper-ls is still starting left it running (170 MB each):
+	-- kill it if it has not stopped after this many ms
+	exit_timeout = 200,
 	settings = {
 		["harper-ls"] = {
 			userDictPath = "~/Documents/NeoVim/spell/en.utf-8.add",
