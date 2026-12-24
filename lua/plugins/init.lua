@@ -282,7 +282,7 @@ return {
 		-- apply quote callout patch
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter",
-			"nvim-mini/mini.nvim",
+			"nvim-tree/nvim-web-devicons",
 		},
 		init = require("configs.markdown").init,
 		keys = require("configs.markdown").keys,

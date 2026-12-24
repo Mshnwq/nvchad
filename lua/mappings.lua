@@ -53,7 +53,7 @@ map("n", "<leader>nr", "<Cmd>set rnu!<CR>", { desc = "toggle relative number" })
 
 map("n", "<leader>mp", function()
 	require("conform").format({
-		lsp_fallback = true,
+		lsp_format = "fallback",
 		async = false,
 		timeout_ms = 500,
 	})

@@ -17,6 +17,7 @@ linter on its `PATH`. Mason is not used.
 | `lua/chadrc.lua` | NvChad / base46 options |
 | `lua/options.lua`, `lua/mappings.lua`, `lua/autocmds.lua` | editor settings |
 | `lua/patch.lua` | in-memory patches for plugin modules |
+| `lua/bigfile.lua` | line limits above which costly features turn off |
 | `lua/wal.lua`, `lua/themes/chadwal.lua` | pywal theme |
 | `lazy-lock.json` | plugin pins |
 | `devenv.*` | development sandbox |
