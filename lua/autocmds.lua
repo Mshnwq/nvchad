@@ -7,22 +7,13 @@ end
 local usercmd = vim.api.nvim_create_user_command
 
 -- -----------------------------------------------------------------------------
--- Clipboard (wayland)
+-- Clipboard (wayland): NvChad sets clipboard=unnamedplus, so nvim runs wl-copy
+-- itself on every yank
 -- -----------------------------------------------------------------------------
 autocmd("TextYankPost", {
 	group = augroup("yankhighlight"),
 	callback = function()
 		vim.hl.hl_op() -- 0.13: replaces the deprecated vim.hl.on_yank()
-		local ev = vim.v.event
-		-- skip black-hole ops ("_d, "_x from mappings.lua): nothing was stored
-		if (ev.operator == "y" or ev.operator == "d") and ev.regname ~= "_" then
-			local text = table.concat(ev.regcontents, "\n")
-			if ev.regtype == "V" then
-				text = text .. "\n" -- linewise, same as getreg()
-			end
-			-- async: never block the UI on wl-copy
-			vim.system({ "wl-copy" }, { stdin = text })
-		end
 	end,
 })
 
