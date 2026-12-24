@@ -8,3 +8,4 @@ devenv.local.yaml
 
 # Neovim sandbox (XDG data/state/cache + config symlink) created by `nvim`
 /.nvim/
+.agenttrail/
